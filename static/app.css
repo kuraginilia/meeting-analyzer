@@ -1,0 +1,86 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Dose (deal 3/3)
+ * nav: compact top bar · signature: meeting record with transcript evidence
+ * states: loading, empty, processing, done, error · dose: white
+ * axes: light/grotesk-sans/chromatic-green · posture: restrained · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V3 · weakest: V; used a record list and native disclosures rather than dashboard tiles */
+@import url("./tokens.css");
+@import url("./base.css");
+:root {
+  --font-body: "Segoe UI", system-ui, sans-serif;
+  --font-display: var(--font-body);
+  --font-outlier: var(--font-body);
+  --color-muted: oklch(43% 0.024 165);
+  --color-surface: oklch(99% 0.006 160);
+  --color-clear: transparent;
+  --color-control-rule: oklch(55% 0.024 165);
+  --container: 1160px;
+  --gutter: 32px;
+  --space-control: 20px;
+}
+html, body { overflow-x: clip; }
+body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); font-size: 16px; line-height: 1.6; margin: 0; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+h1, h2, h3 { font-family: var(--font-display); color: var(--color-ink); font-weight: 650; line-height: 1.25; min-width: 0; overflow-wrap: break-word; letter-spacing: normal; }
+h1 { font-size: 32px; max-width: 30ch; margin: 0 0 var(--space-md); }
+h2 { font-size: 23px; margin: 0 0 var(--space-sm); }
+h3 { font-size: 19px; margin: var(--space-xl) 0 var(--space-sm); }
+p { max-width: 70ch; margin: 0 0 var(--space-sm); }
+.container { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); }
+.topbar { border-bottom: 1px solid var(--color-rule); }
+.topbar .container { display: flex; justify-content: space-between; align-items: center; gap: var(--space-lg); min-height: 76px; }
+.brand { color: var(--color-ink); font-weight: 650; text-decoration: none; }
+.brand:hover { text-decoration: underline; }
+.edition, .muted, .privacy, footer, time { color: var(--color-muted); font-size: 14px; }
+.intro { padding-block: var(--space-xl); }
+.upload-area { display: flex; justify-content: space-between; align-items: center; gap: var(--space-xl); padding: var(--space-xl); border: 1px dashed var(--color-control-rule); border-radius: var(--radius-card); background: var(--color-paper-2); }
+.upload-area.dragging { border-style: solid; outline: 2px solid var(--color-focus); }
+.upload-controls { min-width: 180px; }
+button { font: 600 15px var(--font-body); min-height: 44px; padding: var(--space-sm) var(--space-control); border-radius: var(--radius-input); border: 1px solid var(--color-accent-deep); background: var(--color-accent-deep); color: var(--color-accent-ink); cursor: pointer; }
+button:hover { background: var(--color-accent); }
+button:active { transform: translateY(1px); }
+button:disabled { background: var(--color-paper-3); color: var(--color-muted); border-color: var(--color-rule); cursor: wait; }
+button.secondary { background: var(--color-clear); color: var(--color-ink); border-color: var(--color-control-rule); }
+button.secondary:hover { background: var(--color-paper-3); }
+:is(button, a, summary, input):focus-visible { outline: 3px solid var(--color-focus); outline-offset: 4px; }
+.privacy { margin-top: var(--space-md); }
+#upload-status { margin-top: var(--space-sm); font-size: 14px; }
+#notice { margin-top: var(--space-lg); padding: var(--space-md); border: 1px solid var(--color-control-rule); background: var(--color-paper-3); border-radius: var(--radius-input); }
+.history { margin-top: var(--space-xl); min-height: 220px; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); margin-bottom: var(--space-lg); }
+.section-head h2 { margin: 0; }
+#history-status { color: var(--color-muted); padding-block: var(--space-md); }
+.meeting { border-top: 1px solid var(--color-rule); }
+.meeting:last-child { border-bottom: 1px solid var(--color-rule); }
+.meeting > summary { padding: var(--space-lg) var(--space-xs); cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: var(--space-lg); list-style: none; }
+.meeting > summary::-webkit-details-marker { display: none; }
+.meeting > summary::after { content: "+"; font-size: 24px; color: var(--color-muted); }
+.meeting[open] > summary::after { content: "−"; }
+.meeting > summary:hover { background: var(--color-paper-2); }
+.meeting-title { flex: 1; min-width: 0; }
+.filename { display: block; font-weight: 600; overflow-wrap: anywhere; }
+time { display: block; }
+.status { font-size: 14px; color: var(--color-muted); flex-shrink: 0; }
+.status.done { color: var(--color-accent-deep); }
+.result { padding: 0 var(--space-xs) var(--space-xl); }
+.result h3:first-child { margin-top: var(--space-md); }
+.result ul { padding-left: var(--space-lg); max-width: 75ch; }
+.result li { margin-bottom: var(--space-lg); }
+.result p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.evidence { margin-top: var(--space-xs); color: var(--color-muted); font-size: 14px; }
+.evidence summary { cursor: pointer; min-height: 32px; }
+blockquote { border-left: 2px solid var(--color-rule); margin: var(--space-xs) 0; padding-left: var(--space-md); white-space: pre-wrap; overflow-wrap: anywhere; }
+.task-meta { font-size: 14px; color: var(--color-muted); margin-top: var(--space-xs); }
+.transcript-toggle { margin-top: var(--space-xl); border-top: 1px solid var(--color-rule); padding-top: var(--space-lg); }
+.transcript-toggle > summary { cursor: pointer; min-height: 44px; font-weight: 600; }
+footer { margin-top: var(--space-xl); padding-block: var(--space-lg); border-top: 1px solid var(--color-rule); }
+@media (max-width: 650px) {
+  :root { --gutter: 20px; }
+  .edition { display: none; }
+  .upload-area { flex-direction: column; align-items: stretch; padding: var(--space-lg); gap: var(--space-md); }
+  .upload-controls { min-width: 0; }
+  h1 { font-size: 28px; }
+  .meeting > summary { gap: var(--space-sm); flex-wrap: wrap; }
+  .meeting-title { flex-basis: 65%; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }

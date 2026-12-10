@@ -1,0 +1,31 @@
+.env
+.env.*
+!.env.example
+.venv/
+.cache/
+.hallmark/
+data/
+test_data/
+reports/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.py[cod]
+*.log
+# Course materials must never enter this repository.
+*.pdf
+*.docx
+*.doc
+# Raw recordings, derived audio and private credentials must stay local.
+*.mp4
+*.webm
+*.mp3
+*.wav
+*.m4a
+*.ogg
+*.flac
+*.aac
+*.mov
+*.mkv
+*.pem
+*.key

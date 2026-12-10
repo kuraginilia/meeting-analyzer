@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Загрузите видеозапись встречи и получите расшифровку, решения, задачи и открытые вопросы.">
+  <title>AI-анализатор видеовстреч</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar"><div class="container"><a href="/" class="brand">AI-анализатор видеовстреч</a><span class="edition">Учебное приложение Lite</span></div></header>
+  <main class="container">
+    <section class="intro" aria-labelledby="page-title">
+      <h1 id="page-title">Конспект вашей видеовстречи</h1>
+      <p>Загрузите запись встречи: распознаем речь и соберём договорённости.</p>
+    </section>
+    <section class="upload-area" id="drop-zone" aria-labelledby="upload-title">
+      <div>
+        <h2 id="upload-title">Новая встреча</h2>
+        <p>Перетащите одно видео сюда или выберите файл.</p>
+        <p class="muted">MP4 или WebM, до 500 МБ и 10 минут. Рекомендуем от 2 до 5 минут.</p>
+      </div>
+      <div class="upload-controls">
+        <button id="choose" type="button">Выбрать видео</button>
+        <input id="file" type="file" accept=".mp4,.webm,video/mp4,video/webm" hidden>
+        <p id="upload-status" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+    <p class="privacy">Анализируем только звук. Видео и извлечённое аудио удаляются после обработки.</p>
+    <p id="notice" role="alert" hidden></p>
+    <section class="history" aria-labelledby="history-title">
+      <div class="section-head"><h2 id="history-title">История встреч</h2><button id="refresh" class="secondary" type="button">Обновить</button></div>
+      <p id="history-status" role="status">Загружаем историю…</p>
+      <div id="meetings"></div>
+    </section>
+    <noscript><p>Для загрузки и просмотра встреч включите JavaScript в браузере.</p></noscript>
+  </main>
+  <footer class="container"><p>Конспект составлен AI. Сверяйте важные договорённости с расшифровкой.</p></footer>
+</body>
+</html>
