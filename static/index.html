@@ -10,8 +10,14 @@
   <script src="/static/app.js" defer></script>
 </head>
 <body>
-  <header class="topbar"><div class="container"><a href="/" class="brand">AI-анализатор видеовстреч</a><span class="edition">Учебное приложение Lite</span></div></header>
+  <header class="topbar"><div class="container"><a href="/" class="brand">AI-анализатор видеовстреч</a><span class="edition">Учебное приложение Pro</span></div></header>
   <main class="container">
+    <section id="login-panel" class="intro" hidden aria-labelledby="login-title">
+      <h1 id="login-title">Вход в приложение</h1>
+      <form id="login-form"><label for="access-code">Код доступа</label><input id="access-code" type="password" autocomplete="current-password" required><button type="submit">Войти</button></form>
+      <p id="login-status" role="alert"></p>
+    </section>
+    <div id="workspace" hidden>
     <section class="intro" aria-labelledby="page-title">
       <h1 id="page-title">Конспект вашей видеовстречи</h1>
       <p>Загрузите запись встречи: распознаем речь и соберём договорённости.</p>
@@ -20,13 +26,22 @@
       <div>
         <h2 id="upload-title">Новая встреча</h2>
         <p>Перетащите одно видео сюда или выберите файл.</p>
-        <p class="muted">MP4 или WebM, до 500 МБ и 10 минут. Рекомендуем от 2 до 5 минут.</p>
+        <p class="muted" id="file-limits">MP4 или WebM, до 500 МБ и 10 минут. Рекомендуем от 2 до 5 минут.</p>
       </div>
       <div class="upload-controls">
         <button id="choose" type="button">Выбрать видео</button>
         <input id="file" type="file" accept=".mp4,.webm,video/mp4,video/webm" hidden>
         <p id="upload-status" role="status" aria-live="polite"></p>
       </div>
+    </section>
+    <section class="cloud-area" aria-labelledby="cloud-title">
+      <h2 id="cloud-title">Добавить встречу из Dropbox</h2>
+      <form id="cloud-form">
+        <label for="cloud-url">Ссылка на видеозапись</label>
+        <div class="cloud-row"><input id="cloud-url" type="url" placeholder="https://www.dropbox.com/scl/fi/…" aria-describedby="cloud-hint" required><button id="cloud-add" type="submit">Добавить из облака</button></div>
+        <p id="cloud-hint" class="muted">Публичная ссылка Dropbox на файл</p>
+        <label class="recheck"><input id="cloud-recheck" type="checkbox"> Проверить обновление файла (скачать заново)</label>
+      </form>
     </section>
     <p class="privacy">Анализируем только звук. Видео и извлечённое аудио удаляются после обработки.</p>
     <p id="notice" role="alert" hidden></p>
@@ -35,6 +50,8 @@
       <p id="history-status" role="status">Загружаем историю…</p>
       <div id="meetings"></div>
     </section>
+    <button id="logout" class="secondary" type="button" hidden>Выйти</button>
+    </div>
     <noscript><p>Для загрузки и просмотра встреч включите JavaScript в браузере.</p></noscript>
   </main>
   <footer class="container"><p>Конспект составлен AI. Сверяйте важные договорённости с расшифровкой.</p></footer>

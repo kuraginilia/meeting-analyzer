@@ -1,0 +1,16 @@
+{
+  "name": "meeting-analyzer-blob",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild web/blob-client.js --bundle --format=esm --minify --outfile=static/blob-sdk.js",
+    "test": "node --test tests-js/*.test.mjs"
+  },
+  "dependencies": {
+    "@vercel/blob": "^2.0.0",
+    "@vercel/functions": "^3.9.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.27.0"
+  }
+}

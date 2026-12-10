@@ -1,6 +1,9 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const labels = {processing: "Обрабатывается", done: "Готово", error: "Ошибка"};
+const stages = {awaiting_upload: "Получение файла", receiving: "Получение файла", queued: "Получение файла", validating: "Получение файла", extract_audio: "Получение файла", extracting_audio: "Получение файла", transcribing: "Распознавание речи", analyzing: "AI-анализ", done: "Готово", error: "Ошибка"};
+let config = {hosted: false, max_upload_bytes: 500 * 1024 * 1024};
+const running = new Set();
 const blocks = [
   ["summary", "Краткое содержание", "Содержательное обсуждение не прозвучало"],
   ["decisions", "Решения", "Решения не прозвучали"],
@@ -26,10 +29,13 @@ function notice(message = "") {
   $("notice").textContent = message;
 }
 async function api(url, options = {}) {
-  const response = await fetch(url, {...options, signal: AbortSignal.timeout(30000)});
+  const response = await fetch(url, {...options, signal: options.signal || AbortSignal.timeout(30000)});
   let data;
   try { data = await response.json(); } catch { throw new Error("Сервер вернул непонятный ответ. Попробуйте позже"); }
-  if (!response.ok) throw new Error(data.error?.message || "Не удалось выполнить запрос");
+  if (!response.ok) {
+    if (response.status === 401) showLogin(true);
+    throw new Error(data.error?.message || "Не удалось выполнить запрос");
+  }
   return data;
 }
 function displayResult(container, job) {
@@ -43,7 +49,15 @@ function displayResult(container, job) {
     container.append(retry);
     return;
   }
-  if (!job.result) { container.append(node("p", "Обрабатывается. Результат появится здесь автоматически.")); return; }
+  if (!job.result) {
+    container.append(node("p", stages[job.stage] || labels[job.status]));
+    if (job.can_run && !running.has(job.id)) {
+      const resume = node("button", "Продолжить", "secondary");
+      resume.addEventListener("click", () => runJob(job));
+      container.append(resume);
+    }
+    return;
+  }
   for (const [key, title, empty] of blocks) {
     container.append(node("h3", title));
     const items = job.result.notes[key];
@@ -88,8 +102,11 @@ async function refresh() {
   let jobs;
   try {
     jobs = await api("/api/jobs");
+    const present = new Set(jobs.map(job => `meeting-${job.id}`));
+    [...$("meetings").children].forEach(row => { if (!present.has(row.id)) row.remove(); });
     processing = jobs.some((job) => job.status === "processing");
     $("choose").disabled = busy || processing;
+    $("cloud-add").disabled = busy || processing;
     if (processing && !busy) $("upload-status").textContent = "Обрабатывается. Дождитесь завершения встречи.";
     else if (!busy) $("upload-status").textContent = "Можно загрузить следующую встречу.";
     $("history-status").textContent = jobs.length ? "" : "Здесь появятся обработанные встречи. Начните с загрузки видео.";
@@ -103,6 +120,9 @@ async function refresh() {
         const head = node("summary");
         const title = node("span", undefined, "meeting-title");
         title.append(node("span", job.filename, "filename"));
+        title.append(node("span", job.source === "dropbox" ? "Из облака" : "Загружено вручную", "meeting-source"));
+        title.append(node("span", job.title, "meeting-name"));
+        title.append(node("span", job.resume, "meeting-resume"));
         const time = node("time", new Date(job.created_at).toLocaleString("ru-RU"));
         time.dateTime = job.created_at;
         title.append(time);
@@ -113,11 +133,12 @@ async function refresh() {
         $("meetings").append(row);
       }
       const state = row.querySelector(".status");
-      state.textContent = labels[job.status];
+      row.querySelector(".meeting-name").textContent = job.title;
+      row.querySelector(".meeting-resume").textContent = job.resume;
+      state.textContent = stages[job.stage] || labels[job.status];
       state.className = `status ${job.status}`;
       if (row.open) await fillDetails(job.id, row.querySelector(".result"));
     }
-    document.querySelectorAll(".result button").forEach((button) => { button.disabled = busy || processing; });
     // Keep chronological order without replacing open disclosures on every poll.
     jobs.forEach((job, index) => {
       const row = document.getElementById(`meeting-${job.id}`);
@@ -134,7 +155,7 @@ async function refresh() {
 async function upload(file) {
   if (busy || processing || !file) return;
   if (!file.size) { notice("Файл пуст. Выберите другую запись"); return; }
-  if (file.size > 500 * 1024 * 1024) { notice("Файл больше 500 МБ. Загрузите запись меньшего размера"); return; }
+  if (file.size > config.max_upload_bytes) { notice(`Файл больше ${config.max_upload_bytes / 1024**2} МБ. Загрузите запись меньшего размера`); return; }
   busy = true;
   $("choose").disabled = true;
   notice();
@@ -144,11 +165,16 @@ async function upload(file) {
   const key = retryUpload?.fingerprint === fingerprint ? retryUpload.key : crypto.randomUUID();
   retryUpload = {fingerprint, key};
   try {
-    const job = await api("/api/jobs", {
+    let job = await api("/api/jobs", {
       method: "POST", headers: {"Content-Type": "application/json", "Idempotency-Key": key},
       body: JSON.stringify({filename: file.name}),
     });
     if (job.stage === "awaiting_upload") {
+      if (config.hosted) {
+        const {uploadMeeting} = await import("/static/blob-sdk.js");
+        await uploadMeeting(job.upload_path, file, job.id);
+        job = await api(`/api/jobs/${job.id}/blob`, {method: "POST"});
+      } else {
       const response = await fetch(`/api/jobs/${job.id}/file`, {
         method: "PUT", headers: {"Content-Type": "application/octet-stream"}, body: file,
         signal: AbortSignal.timeout(610000),
@@ -158,10 +184,14 @@ async function upload(file) {
         retryUpload = null;
         throw new Error(data.error?.message || "Не удалось загрузить файл");
       }
+      job = data;
+      }
     }
     retryUpload = null;
     $("upload-status").textContent = job.status === "error" ? "Ошибка. Выберите файл заново." : "Файл принят. Статус — в истории встреч.";
     await refresh();
+    if (job.reused || job.status === "done") offerExisting(job);
+    else if (job.can_run) await runJob(job);
   } catch (error) {
     notice(error.message || "Загрузка прервана. Выберите файл заново");
     $("upload-status").textContent = "Ошибка загрузки";
@@ -169,6 +199,7 @@ async function upload(file) {
   } finally {
     busy = false;
     $("choose").disabled = processing;
+    $("cloud-add").disabled = processing;
     $("file").value = "";
   }
 }
@@ -182,5 +213,73 @@ $("drop-zone").addEventListener("drop", (event) => {
   if (event.dataTransfer.files.length !== 1) { notice("Выберите один видеофайл"); return; }
   upload(event.dataTransfer.files[0]);
 });
-api("/api/config").then((config) => { if (!config.api_ready) notice("Не задан OPENAI_API_KEY. Заполните .env и перезапустите сервер."); }).catch(() => {});
-refresh();
+function showLogin(show) {
+  $("login-panel").hidden = !show;
+  $("workspace").hidden = show;
+  if (show) clearTimeout(timer);
+}
+function offerExisting(job) {
+  notice(job.status === "done" ? "Эта запись уже обработана" : "Эта запись уже добавлена");
+  const open = node("button", job.status === "done" ? "Открыть результат" : "Открыть встречу", "secondary");
+  open.addEventListener("click", async () => {
+    await refresh();
+    const row = document.getElementById(`meeting-${job.id}`);
+    if (row) { row.open = true; row.scrollIntoView({block: "start"}); }
+  });
+  $("notice").append(open);
+}
+async function runJob(job) {
+  if (running.has(job.id)) return;
+  running.add(job.id);
+  try {
+    const result = await api(`/api/jobs/${job.id}/run`, {method: "POST", signal: AbortSignal.timeout(290000)});
+    if (result.reused || result.id !== job.id) offerExisting(result);
+    else if (result.status === "error") notice(result.error_message);
+  } catch (error) {
+    notice(error.message + ". Проверьте состояние в истории; анализ повторно не запускался.");
+  } finally {
+    running.delete(job.id);
+    rendered.delete(job.id);
+    await refresh();
+  }
+}
+$("cloud-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (busy || processing) return;
+  busy = true;
+  $("cloud-add").disabled = true;
+  $("choose").disabled = true;
+  notice("Получение файла");
+  try {
+    const job = await api("/api/cloud", {
+      method: "POST", headers: {"Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID()},
+      body: JSON.stringify({url: $("cloud-url").value, recheck: $("cloud-recheck").checked}),
+    });
+    await refresh();
+    if (job.reused) offerExisting(job);
+    else if (job.can_run) await runJob(job);
+  } catch (error) { notice(error.message); }
+  finally { busy = false; $("cloud-add").disabled = processing; $("choose").disabled = processing; }
+});
+$("login-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  try {
+    await api("/api/login", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({code: $("access-code").value})});
+    $("access-code").value = "";
+    $("login-status").textContent = "";
+    showLogin(false);
+    await refresh();
+  } catch (error) { $("login-status").textContent = error.message; }
+});
+$("logout").addEventListener("click", async () => { await api("/api/logout", {method: "POST"}); records.clear(); rendered.clear(); $("meetings").replaceChildren(); showLogin(true); });
+async function boot() {
+  try {
+    config = await api("/api/config");
+    showLogin(!config.authenticated);
+    $("logout").hidden = !config.hosted;
+    $("file-limits").textContent = `MP4 или WebM, до ${config.max_upload_bytes / 1024**2} МБ и 10 минут. Рекомендуем от 2 до 5 минут.`;
+    if (!config.api_ready) notice("Не задан OPENAI_API_KEY. Заполните .env и перезапустите сервер.");
+    if (config.authenticated) await refresh();
+  } catch (error) { showLogin(false); notice(error.message); }
+}
+boot();

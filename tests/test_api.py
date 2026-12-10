@@ -41,6 +41,7 @@ def test_upload_poll_history_restart_and_no_duplicate(settings, media_files):
         with ThreadPoolExecutor(max_workers=2) as pool:
             responses = list(pool.map(lambda _: client.put(url, content=data), range(2)))
         assert all(response.status_code == 202 for response in responses)
+        client.post(f"/api/jobs/{job['id']}/run")
         final = await_job(client, job["id"])
         assert final["status"] == "done", final
         assert final["stage"] == "done"
@@ -69,6 +70,7 @@ def test_invalid_video_no_paid_calls(settings):
     with TestClient(create_app(settings, lambda: ai)) as client:
         job = reserve(client)
         client.put(f"/api/jobs/{job['id']}/file", content=b"fake video")
+        client.post(f"/api/jobs/{job['id']}/run")
         result = await_job(client, job["id"])
         assert result["error_code"] == "unsupported_format"
     assert ai.transcribe_calls == ai.summary_calls == 0
@@ -95,6 +97,7 @@ def test_network_failure_no_retries(settings, media_files):
     with TestClient(create_app(settings, lambda: ai)) as client:
         job = reserve(client)
         client.put(f"/api/jobs/{job['id']}/file", content=media_files["mp4"].read_bytes())
+        client.post(f"/api/jobs/{job['id']}/run")
         result = await_job(client, job["id"])
         assert result["error_code"] == "api_timeout"
     assert ai.transcribe_calls == 1 and ai.summary_calls == 0
@@ -123,7 +126,7 @@ def test_identical_video_different_requests_one_paid_call(settings, media_files)
     class SlowAI(FakeAI):
         def transcribe(self, audio):
             entered.set()
-            assert gate.wait(5)
+            assert gate.wait(10)
             return super().transcribe(audio)
 
     ai = SlowAI()
@@ -131,13 +134,17 @@ def test_identical_video_different_requests_one_paid_call(settings, media_files)
         first = reserve(client)
         second = reserve(client)
         data = media_files["mp4"].read_bytes()
+        pool = ThreadPoolExecutor(max_workers=1)
         try:
             client.put(f"/api/jobs/{first['id']}/file", content=data)
+            future = pool.submit(client.post, f"/api/jobs/{first['id']}/run")
             assert entered.wait(5)
             duplicate = client.put(f"/api/jobs/{second['id']}/file", content=data).json()
             assert duplicate["id"] == first["id"]
             assert len(client.get("/api/jobs").json()) == 1
         finally:
             gate.set()
+            pool.shutdown(wait=True)
+        assert future.result().json()["status"] == "done"
         assert await_job(client, first["id"])["status"] == "done"
     assert ai.transcribe_calls == ai.summary_calls == 1

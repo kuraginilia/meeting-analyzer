@@ -29,3 +29,8 @@ __pycache__/
 *.mkv
 *.pem
 *.key
+node_modules/
+static/blob-sdk.js
+.vercel/
+.coverage
+coverage.xml
