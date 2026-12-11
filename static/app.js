@@ -51,6 +51,17 @@ function displayResult(container, job) {
   }
   if (!job.result) {
     container.append(node("p", stages[job.stage] || labels[job.status]));
+    if (job.stage === "awaiting_upload" && !busy) {
+      container.append(node("p", "Если загрузка прервалась, отмените её и выберите файл заново."));
+      const cancel = node("button", "Отменить загрузку", "secondary");
+      cancel.addEventListener("click", async () => {
+        try {
+          await api(`/api/jobs/${job.id}/cancel-upload`, {method: "POST"});
+          await refresh();
+        } catch (error) { notice(error.message); }
+      });
+      container.append(cancel);
+    }
     if (job.can_run && !running.has(job.id)) {
       const resume = node("button", "Продолжить", "secondary");
       resume.addEventListener("click", () => runJob(job));

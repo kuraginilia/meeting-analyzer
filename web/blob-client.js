@@ -7,5 +7,6 @@ export async function uploadMeeting(pathname, file, jobId) {
     contentType: file.type || 'application/octet-stream',
     clientPayload: JSON.stringify({ jobId }),
     multipart: false,
+    abortSignal: AbortSignal.timeout(10 * 60 * 1000),
   });
 }

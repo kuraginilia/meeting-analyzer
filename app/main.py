@@ -245,6 +245,18 @@ def create_app(settings=None, ai_factory=None, repository=None, cloud=None, blob
         repository.consume_rate("blob:" + job.id, 600, 4)
         return {"maximumSizeInBytes": settings.max_upload_bytes, "pathname": job.blob_path}
 
+    @app.post("/api/jobs/{job_id}/cancel-upload")
+    def cancel_upload(job_id: str):
+        with repository.guard():
+            job = repository.get(job_id)
+            if job.source != "manual" or job.stage != Stage.AWAITING_UPLOAD or job.status != "processing":
+                raise MeetingError("already_started", "Загрузка уже завершена. Проверьте состояние встречи", 409)
+            job = repository.update(job.id, status="error", stage=Stage.ERROR,
+                                    error_code="upload_cancelled",
+                                    error_message="Загрузка отменена. Выберите файл заново")
+        # A previously issued token may still be uploading. The daily cleanup removes it later.
+        return public_job(job)
+
     @app.post("/api/jobs/{job_id}/blob", status_code=202)
     def finalize_blob(job_id: str):
         job = repository.get(job_id)

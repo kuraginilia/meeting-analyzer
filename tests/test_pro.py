@@ -149,11 +149,19 @@ def test_hosted_blob_flow_limit_and_cleanup(settings, media_files, monkeypatch):
     blobs, ai = FakeBlobs(media_files["mp4"].read_bytes()), FakeAI()
     with TestClient(app.main.create_app(hosted, lambda: ai, repository=repo, blobs=blobs), base_url="https://testserver") as client:
         client.post("/api/login", json={"code": "test-code-at-least-sixteen"})
+        interrupted = reserve(client, filename="interrupted.mp4")
+        cancelled = client.post(f"/api/jobs/{interrupted['id']}/cancel-upload")
+        assert cancelled.json()["error_code"] == "upload_cancelled"
+        assert client.post("/api/blob/authorize", json={
+            "job_id": interrupted["id"], "pathname": interrupted["upload_path"]}).status_code == 403
+        assert client.post(f"/api/jobs/{interrupted['id']}/run").json()["status"] == "error"
+        assert ai.transcribe_calls == 0
         job = reserve(client)
         allowed = client.post("/api/blob/authorize", json={"job_id": job["id"], "pathname": job["upload_path"]})
         assert allowed.status_code == 200
         assert client.post("/api/blob/authorize", json={"job_id": job["id"], "pathname": "other"}).status_code == 403
         assert client.post(f"/api/jobs/{job['id']}/blob").status_code == 202
+        assert client.post(f"/api/jobs/{job['id']}/cancel-upload").status_code == 409
         assert client.post(f"/api/jobs/{job['id']}/run").json()["status"] == "done"
         assert len(blobs.deleted) == 1
         second = reserve(client, filename="other.mp4")
