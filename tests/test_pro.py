@@ -73,16 +73,17 @@ def test_run_is_explicit_and_idempotent(settings, media_files):
         assert ai.transcribe_calls == ai.summary_calls == 1
 
 
-def test_access_and_fail_closed(settings):
+@pytest.mark.parametrize("access_code", ["test-access-code-long-enough", "demo"])
+def test_access_and_fail_closed(settings, access_code):
     repo = JsonRepository(settings.data_dir / "jobs")
-    hosted = Settings(_env_file=None, vercel="1", app_access_code="test-access-code-long-enough",
+    hosted = Settings(_env_file=None, vercel="1", app_access_code=access_code,
                       openai_api_key="", data_dir=settings.data_dir)
     assert hosted.max_upload_bytes == 400 * 1024**2
     with TestClient(create_app(hosted, repository=repo), base_url="https://testserver") as client:
         assert client.get("/api/jobs").status_code == 401
         assert client.get("/api/config").json()["authenticated"] is False
         assert client.post("/api/login", json={"code": "wrong"}).status_code == 401
-        logged = client.post("/api/login", json={"code": "test-access-code-long-enough"})
+        logged = client.post("/api/login", json={"code": access_code})
         assert logged.status_code == 200 and "HttpOnly" in logged.headers["set-cookie"]
         assert "Secure" in logged.headers["set-cookie"] and "SameSite=strict" in logged.headers["set-cookie"]
         assert client.get("/api/jobs").status_code == 200

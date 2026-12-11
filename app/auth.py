@@ -9,7 +9,7 @@ COOKIE = "meeting_session"
 
 def access_secret(settings):
     secret = settings.app_access_code.get_secret_value()
-    if settings.hosted and len(secret) < 16:
+    if settings.hosted and not secret:
         raise MeetingError("access_not_configured", "Код доступа приложения не настроен. Обратитесь к владельцу", 503)
     return secret
 
