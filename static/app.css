@@ -74,6 +74,18 @@ blockquote { border-left: 2px solid var(--color-rule); margin: var(--space-xs) 0
 .transcript-toggle { margin-top: var(--space-xl); border-top: 1px solid var(--color-rule); padding-top: var(--space-lg); }
 .transcript-toggle > summary { cursor: pointer; min-height: 44px; font-weight: 600; }
 footer { margin-top: var(--space-xl); padding-block: var(--space-lg); border-top: 1px solid var(--color-rule); }
+.cloud-area { padding-block: var(--space-xl); border-bottom: 1px solid var(--color-rule); }
+label { display: block; margin-bottom: var(--space-xs); }
+input[type="url"], input[type="password"] { font: inherit; width: 100%; min-height: 46px; padding: var(--space-xs) var(--space-sm); border: 1px solid var(--color-control-rule); border-radius: var(--radius-input); background: var(--color-surface); color: var(--color-ink); }
+input::placeholder { color: var(--color-muted); }
+.cloud-row { display: flex; gap: var(--space-sm); align-items: start; }
+.cloud-row input { flex: 1; min-width: 0; }
+.cloud-row button { flex-shrink: 0; }
+.recheck { font-size: 14px; color: var(--color-muted); margin-top: var(--space-md); }
+#login-form { max-width: 440px; display: grid; gap: var(--space-sm); }
+#notice button { margin: var(--space-sm); }
+.meeting-source, .meeting-resume { display: block; font-size: 14px; color: var(--color-muted); font-weight: 400; }
+.meeting-resume { margin-top: var(--space-xs); max-width: 65ch; }
 @media (max-width: 650px) {
   :root { --gutter: 20px; }
   .edition { display: none; }
@@ -82,5 +94,6 @@ footer { margin-top: var(--space-xl); padding-block: var(--space-lg); border-top
   h1 { font-size: 28px; }
   .meeting > summary { gap: var(--space-sm); flex-wrap: wrap; }
   .meeting-title { flex-basis: 65%; }
+  .cloud-row { flex-direction: column; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }

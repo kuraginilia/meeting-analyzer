@@ -63,3 +63,12 @@ class Job(StrictModel):
     result: MeetingResult | None = None
     content_hash: str | None = None
     duplicate_of: str | None = None
+    title: str = ""
+    source: Literal["manual", "dropbox"] = "manual"
+    source_url: str | None = None
+    source_identity: str | None = None
+    blob_path: str | None = None
+    blob_cleanup_pending: bool = False
+    run_token: str | None = None
+    run_deadline: datetime | None = None
+    charged_day: str | None = None

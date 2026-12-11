@@ -10,6 +10,9 @@ dependencies = [
   "pydantic-settings>=2.7,<3",
   "imageio-ffmpeg>=0.6,<1",
   "filelock>=3.16,<4",
+  "httpx>=0.28,<1",
+  "psycopg[binary]>=3.2,<4",
+  "vercel>=0.4,<1",
 ]
 
 [dependency-groups]
@@ -24,6 +27,9 @@ dev = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
+[tool.vercel]
+entrypoint = "app.main:app"
 
 [tool.ruff]
 line-length = 100

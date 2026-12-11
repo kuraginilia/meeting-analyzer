@@ -46,6 +46,8 @@ def main():
                     response = client.put(f"/api/jobs/{job['id']}/file", content=stream,
                                           headers={"Content-Type": "application/octet-stream"})
                 response.raise_for_status()
+            if client.get(f"/api/jobs/{job['id']}").json().get("can_run"):
+                client.post(f"/api/jobs/{job['id']}/run", timeout=290).raise_for_status()
             deadline = time.monotonic() + 600
             while time.monotonic() < deadline:
                 response = client.get(f"/api/jobs/{job['id']}")

@@ -62,18 +62,20 @@ def validate_evidence(notes: MeetingSummary, transcript: str) -> None:
 
 
 class OpenAIClient:
-    def __init__(self, settings: Settings):
+    def __init__(self, settings: Settings, budget=None):
         if not key_available(settings):
             raise MeetingError("missing_key", "Не задан OPENAI_API_KEY. Заполните .env и перезапустите сервер", 503)
         self.settings = settings
+        self.budget = budget
         # No implicit SDK retries: ambiguous failures must not silently duplicate paid calls.
         self.client = openai.OpenAI(api_key=settings.openai_api_key.get_secret_value(),
                                     timeout=settings.api_timeout_seconds, max_retries=0)
 
     def transcribe(self, audio: Path) -> tuple[str, dict]:
         try:
+            client = self.client.with_options(timeout=self.budget.remaining(self.settings.api_timeout_seconds)) if self.budget else self.client
             with audio.open("rb") as stream:
-                response = self.client.audio.transcriptions.create(
+                response = client.audio.transcriptions.create(
                     model=self.settings.transcription_model, file=("audio.mp3", stream, "audio/mpeg"),
                     response_format="json", extra_body={"languages": ["ru"]},
                 )
@@ -84,7 +86,8 @@ class OpenAIClient:
 
     def summarize(self, transcript: str) -> tuple[MeetingSummary, dict]:
         try:
-            response = self.client.responses.parse(
+            client = self.client.with_options(timeout=self.budget.remaining(self.settings.api_timeout_seconds)) if self.budget else self.client
+            response = client.responses.parse(
                 model=self.settings.summary_model,
                 instructions=SYSTEM_PROMPT,
                 input=[{"role": "user", "content": "Расшифровка встречи:\n" + transcript}],
