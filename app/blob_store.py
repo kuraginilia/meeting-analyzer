@@ -5,6 +5,7 @@ import httpx2
 from vercel.api import session
 
 from app.errors import MeetingError
+from app.temp_files import ensure_space
 
 
 class BlobStore:
@@ -30,11 +31,14 @@ class BlobStore:
         size = 0
         try:
             with self.network(budget.remaining(15)), self.sdk.stream_blob(path, access="private") as download, target.open("wb") as stream:
+                if download.metadata.size is not None:
+                    ensure_space(target, download.metadata.size)
                 for chunk in download:
                     budget.remaining()
                     size += len(chunk)
                     if size > limit:
                         raise MeetingError("file_too_large", f"Файл больше {limit // 1024**2} МБ", 413)
+                    ensure_space(target, len(chunk))
                     digest.update(chunk)
                     stream.write(chunk)
             if not size:

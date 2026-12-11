@@ -8,6 +8,7 @@ from app.dropbox import FALLBACK, DropboxSource
 from app.errors import MeetingError
 from app.models import Stage
 from app.processing import process_meeting
+from app.temp_files import ensure_space
 
 log = logging.getLogger(__name__)
 
@@ -47,8 +48,8 @@ class RequestExecutor:
 
         try:
             self.temp_root.mkdir(parents=True, exist_ok=True)
-            if self.settings.hosted and shutil.disk_usage(self.temp_root).free < self.settings.max_upload_bytes + 12 * 1024**2:
-                raise MeetingError("temp_space", "Недостаточно временного места. Попробуйте запись меньшего размера", 507)
+            if self.settings.hosted:
+                ensure_space(self.temp_root / "reserved")
             with TemporaryDirectory(prefix="run-", dir=self.temp_root) as folder:
                 video = Path(folder) / "source.bin"
                 if job.source == "dropbox":

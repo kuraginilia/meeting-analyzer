@@ -142,7 +142,7 @@ class FakeBlobs:
 
 def test_hosted_blob_flow_limit_and_cleanup(settings, media_files, monkeypatch):
     import app.main
-    monkeypatch.setattr("app.jobs.shutil.disk_usage", lambda p: type("Disk", (), {"free": 1024**3})())
+    monkeypatch.setattr("app.jobs.shutil.disk_usage", lambda p: type("Disk", (), {"free": 20 * 1024**2})())
     repo = JsonRepository(settings.data_dir / "jobs")
     hosted = Settings(_env_file=None, vercel="1", app_access_code="test-code-at-least-sixteen",
                       data_dir=settings.data_dir, openai_api_key="", daily_analysis_limit=1)

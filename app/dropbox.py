@@ -6,6 +6,7 @@ from urllib.parse import parse_qs, quote, unquote, urlencode, urljoin, urlsplit,
 import httpx
 
 from app.errors import MeetingError
+from app.temp_files import ensure_space
 
 FALLBACK = " Скачайте файл и загрузите вручную."
 
@@ -93,6 +94,7 @@ class DropboxSource:
                         length = response.headers.get("content-length")
                         if length and int(length) > limit:
                             raise cloud_error("file_too_large", f"Запись больше {limit // 1024**2} МБ", 413)
+                        ensure_space(target, int(length) if length else 0)
                         if "text/html" in response.headers.get("content-type", "").lower():
                             raise cloud_error("cloud_access", "Dropbox вернул страницу вместо видео. Проверьте публичный доступ")
                         with target.open("wb") as stream:
@@ -101,6 +103,7 @@ class DropboxSource:
                                 size += len(chunk)
                                 if size > limit:
                                     raise cloud_error("file_too_large", f"Запись больше {limit // 1024**2} МБ", 413)
+                                ensure_space(target, len(chunk))
                                 digest.update(chunk)
                                 stream.write(chunk)
                         if length and size != int(length):
