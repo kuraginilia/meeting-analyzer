@@ -31,7 +31,12 @@ def test_upload_poll_history_restart_and_no_duplicate(settings, media_files):
     ai = FakeAI()
     app = create_app(settings, lambda: ai)
     with TestClient(app) as client:
-        assert client.get("/").status_code == 200
+        page = client.get("/")
+        assert page.status_code == 200
+        connect = page.headers["content-security-policy"].split("connect-src ")[1].split(";")[0].split()
+        assert "https://vercel.com/api/blob" in connect
+        assert "https://vercel.com/api/blob/" in connect
+        assert "*" not in connect and "https://vercel.com" not in connect
         assert client.get("/static/app.js").status_code == 200
         key = str(uuid4())
         job = reserve(client, key=key)
