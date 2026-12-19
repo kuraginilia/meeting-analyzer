@@ -12,12 +12,7 @@
 <body>
   <header class="topbar"><div class="container"><a href="/" class="brand">AI-анализатор видеовстреч</a><span class="edition">Учебное приложение Pro</span></div></header>
   <main class="container">
-    <section id="login-panel" class="intro" hidden aria-labelledby="login-title">
-      <h1 id="login-title">Вход в приложение</h1>
-      <form id="login-form"><label for="access-code">Код доступа</label><input id="access-code" type="password" autocomplete="current-password" required><button type="submit">Войти</button></form>
-      <p id="login-status" role="alert"></p>
-    </section>
-    <div id="workspace" hidden>
+    <div id="workspace">
     <section class="intro" aria-labelledby="page-title">
       <h1 id="page-title">Конспект вашей видеовстречи</h1>
       <p>Загрузите запись встречи: распознаем речь и соберём договорённости.</p>
@@ -50,7 +45,6 @@
       <p id="history-status" role="status">Загружаем историю…</p>
       <div id="meetings"></div>
     </section>
-    <button id="logout" class="secondary" type="button" hidden>Выйти</button>
     </div>
     <noscript><p>Для загрузки и просмотра встреч включите JavaScript в браузере.</p></noscript>
   </main>

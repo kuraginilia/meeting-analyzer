@@ -3,7 +3,6 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
-import pytest
 from fastapi.testclient import TestClient
 
 from app.config import Settings
@@ -74,26 +73,19 @@ def test_run_is_explicit_and_idempotent(settings, media_files):
         assert ai.transcribe_calls == ai.summary_calls == 1
 
 
-@pytest.mark.parametrize("access_code", ["test-access-code-long-enough", "demo"])
-def test_access_and_fail_closed(settings, access_code):
+def test_hosted_public_access_and_origin(settings):
     repo = JsonRepository(settings.data_dir / "jobs")
-    hosted = Settings(_env_file=None, vercel="1", app_access_code=access_code,
+    hosted = Settings(_env_file=None, vercel="1",
                       openai_api_key="", data_dir=settings.data_dir)
     assert hosted.max_upload_bytes == 400 * 1024**2
     with TestClient(create_app(hosted, repository=repo), base_url="https://testserver") as client:
-        assert client.get("/api/jobs").status_code == 401
-        assert client.get("/api/config").json()["authenticated"] is False
-        assert client.post("/api/login", json={"code": "wrong"}).status_code == 401
-        logged = client.post("/api/login", json={"code": access_code})
-        assert logged.status_code == 200 and "HttpOnly" in logged.headers["set-cookie"]
-        assert "Secure" in logged.headers["set-cookie"] and "SameSite=strict" in logged.headers["set-cookie"]
         assert client.get("/api/jobs").status_code == 200
-        assert "test-access" not in client.get("/api/config").text
-        assert client.post("/api/logout").status_code == 200
-        assert client.get("/api/jobs").status_code == 401
-    hosted.app_access_code = Settings(_env_file=None).app_access_code
-    with TestClient(create_app(hosted, repository=repo), base_url="https://testserver") as client:
-        assert client.get("/api/jobs").status_code == 503
+        assert "authenticated" not in client.get("/api/config").json()
+        assert "login-panel" not in client.get("/").text
+        assert client.post("/api/login", json={"code": "unused"}).status_code == 404
+        assert client.post("/api/logout").status_code == 404
+        assert client.post("/api/cloud", json={}, headers={"Origin": "https://foreign.example"}).status_code == 403
+        assert client.get("/api/cleanup").status_code == 401
 
 
 def test_daily_limit_is_atomic_and_utc(settings):
@@ -144,11 +136,10 @@ def test_hosted_blob_flow_limit_and_cleanup(settings, media_files, monkeypatch):
     import app.main
     monkeypatch.setattr("app.jobs.shutil.disk_usage", lambda p: type("Disk", (), {"free": 20 * 1024**2})())
     repo = JsonRepository(settings.data_dir / "jobs")
-    hosted = Settings(_env_file=None, vercel="1", app_access_code="test-code-at-least-sixteen",
+    hosted = Settings(_env_file=None, vercel="1",
                       data_dir=settings.data_dir, openai_api_key="", daily_analysis_limit=1)
     blobs, ai = FakeBlobs(media_files["mp4"].read_bytes()), FakeAI()
     with TestClient(app.main.create_app(hosted, lambda: ai, repository=repo, blobs=blobs), base_url="https://testserver") as client:
-        client.post("/api/login", json={"code": "test-code-at-least-sixteen"})
         interrupted = reserve(client, filename="interrupted.mp4")
         cancelled = client.post(f"/api/jobs/{interrupted['id']}/cancel-upload")
         assert cancelled.json()["error_code"] == "upload_cancelled"

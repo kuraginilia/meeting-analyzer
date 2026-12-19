@@ -82,7 +82,6 @@ input::placeholder { color: var(--color-muted); }
 .cloud-row input { flex: 1; min-width: 0; }
 .cloud-row button { flex-shrink: 0; }
 .recheck { font-size: 14px; color: var(--color-muted); margin-top: var(--space-md); }
-#login-form { max-width: 440px; display: grid; gap: var(--space-sm); }
 #notice button { margin: var(--space-sm); }
 .meeting-source, .meeting-resume { display: block; font-size: 14px; color: var(--color-muted); font-weight: 400; }
 .meeting-resume { margin-top: var(--space-xs); max-width: 65ch; }

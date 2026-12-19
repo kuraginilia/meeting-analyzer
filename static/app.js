@@ -33,7 +33,6 @@ async function api(url, options = {}) {
   let data;
   try { data = await response.json(); } catch { throw new Error("Сервер вернул непонятный ответ. Попробуйте позже"); }
   if (!response.ok) {
-    if (response.status === 401) showLogin(true);
     throw new Error(data.error?.message || "Не удалось выполнить запрос");
   }
   return data;
@@ -224,11 +223,6 @@ $("drop-zone").addEventListener("drop", (event) => {
   if (event.dataTransfer.files.length !== 1) { notice("Выберите один видеофайл"); return; }
   upload(event.dataTransfer.files[0]);
 });
-function showLogin(show) {
-  $("login-panel").hidden = !show;
-  $("workspace").hidden = show;
-  if (show) clearTimeout(timer);
-}
 function offerExisting(job) {
   notice(job.status === "done" ? "Эта запись уже обработана" : "Эта запись уже добавлена");
   const open = node("button", job.status === "done" ? "Открыть результат" : "Открыть встречу", "secondary");
@@ -272,25 +266,12 @@ $("cloud-form").addEventListener("submit", async event => {
   } catch (error) { notice(error.message); }
   finally { busy = false; $("cloud-add").disabled = processing; $("choose").disabled = processing; }
 });
-$("login-form").addEventListener("submit", async event => {
-  event.preventDefault();
-  try {
-    await api("/api/login", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({code: $("access-code").value})});
-    $("access-code").value = "";
-    $("login-status").textContent = "";
-    showLogin(false);
-    await refresh();
-  } catch (error) { $("login-status").textContent = error.message; }
-});
-$("logout").addEventListener("click", async () => { await api("/api/logout", {method: "POST"}); records.clear(); rendered.clear(); $("meetings").replaceChildren(); showLogin(true); });
 async function boot() {
   try {
     config = await api("/api/config");
-    showLogin(!config.authenticated);
-    $("logout").hidden = !config.hosted;
     $("file-limits").textContent = `MP4 или WebM, до ${config.max_upload_bytes / 1024**2} МБ и 10 минут. Рекомендуем от 2 до 5 минут.`;
     if (!config.api_ready) notice("Не задан OPENAI_API_KEY. Заполните .env и перезапустите сервер.");
-    if (config.authenticated) await refresh();
-  } catch (error) { showLogin(false); notice(error.message); }
+    await refresh();
+  } catch (error) { notice(error.message); }
 }
 boot();

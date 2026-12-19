@@ -13,9 +13,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from filelock import FileLock, Timeout
-from pydantic import Field, SecretStr
+from pydantic import Field
 
-from app.auth import COOKIE, access_secret, authorized, new_session
 from app.config import ROOT, Settings, key_available
 from app.dropbox import normalize_link
 from app.errors import MeetingError
@@ -31,10 +30,6 @@ class NewJob(StrictModel):
 class CloudJob(StrictModel):
     url: str = Field(min_length=1, max_length=2048)
     recheck: bool = False
-
-
-class Login(StrictModel):
-    code: SecretStr
 
 
 class BlobAuthorization(StrictModel):
@@ -109,10 +104,6 @@ def create_app(settings=None, ai_factory=None, repository=None, cloud=None, blob
                 expected = f"{request.url.scheme}://{request.headers.get('host', '')}"
                 if ((origin and origin != expected) or request.headers.get("sec-fetch-site") == "cross-site"):
                     raise MeetingError("origin", "Запрос с другого сайта отклонён", 403)
-            public = {"/api/config", "/api/health", "/api/login", "/api/cleanup"}
-            if request.url.path.startswith("/api/") and request.url.path not in public:
-                if not authorized(settings, request.cookies.get(COOKIE)):
-                    raise MeetingError("unauthorized", "Введите код доступа", 401)
             response = await call_next(request)
         except MeetingError as exc:
             response = error_response(exc)
@@ -155,35 +146,11 @@ def create_app(settings=None, ai_factory=None, repository=None, cloud=None, blob
         return {"status": "ok"}
 
     @app.get("/api/config")
-    def config(request: Request):
-        try:
-            logged_in = authorized(settings, request.cookies.get(COOKIE))
-        except MeetingError:
-            logged_in = False
+    def config():
         return {"api_ready": key_available(settings), "hosted": settings.hosted,
-                "authenticated": logged_in, "max_upload_bytes": settings.max_upload_bytes,
+                "max_upload_bytes": settings.max_upload_bytes,
                 "max_duration_seconds": settings.max_duration_seconds,
                 "daily_analysis_limit": settings.daily_analysis_limit if settings.hosted else None}
-
-    @app.post("/api/login")
-    def login(body: Login, request: Request):
-        if not settings.hosted:
-            return {"authenticated": True}
-        secret = access_secret(settings)
-        # A site-wide bucket avoids trusting spoofable client IP headers and bounds brute force.
-        repository.consume_rate("login", 600, 20)
-        if not hmac.compare_digest(body.code.get_secret_value().encode(), secret.encode()):
-            raise MeetingError("unauthorized", "Неверный код доступа", 401)
-        response = JSONResponse({"authenticated": True})
-        response.set_cookie(COOKIE, new_session(secret), max_age=43200, secure=True,
-                            httponly=True, samesite="strict", path="/")
-        return response
-
-    @app.post("/api/logout")
-    def logout():
-        response = JSONResponse({"authenticated": False})
-        response.delete_cookie(COOKIE, path="/")
-        return response
 
     @app.post("/api/jobs", status_code=201)
     def create_job(body: NewJob, idempotency_key: Annotated[str, Header(min_length=1, max_length=100)]):

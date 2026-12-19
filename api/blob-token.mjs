@@ -51,7 +51,7 @@ export function makeHandler({ uploadHandler = handleUpload, requestFetch = fetch
       outcome = 'success';
       return Response.json(result, { headers: { 'Cache-Control': 'no-store' } });
     } catch {
-      return Response.json({ error: 'Не удалось разрешить загрузку. Войдите и выберите файл заново' }, { status: 403 });
+      return Response.json({ error: 'Не удалось разрешить загрузку. Выберите файл заново' }, { status: 403 });
     } finally {
       metric('meeting.blob_token', 1, { outcome });
       metric('meeting.blob_token_duration_ms', performance.now() - started);

@@ -18,7 +18,6 @@ class Settings(BaseSettings):
     vercel: str = ""
     database_url: SecretStr = SecretStr("")
     database_url_unpooled: SecretStr = SecretStr("")
-    app_access_code: SecretStr = SecretStr("")
     blob_read_write_token: SecretStr = SecretStr("")
     cron_secret: SecretStr = SecretStr("")
     daily_analysis_limit: int = Field(default=10, ge=1, le=100)
