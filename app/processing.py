@@ -16,18 +16,23 @@ def process_meeting(
     *,
     settings: Settings,
     ai: AIClient | None = None,
+    budget=None,
 ) -> MeetingResult:
     """Shared local/cloud pipeline. Knows nothing about HTTP, queues or persistence.
 
     The caller owns and removes the video; this function owns its temporary audio.
     """
     on_stage(Stage.VALIDATING)
-    info = validate_media(video_path, settings.max_upload_bytes, settings.max_duration_seconds)
+    if budget:
+        budget.remaining()
+    info = validate_media(video_path, settings.max_upload_bytes, settings.max_duration_seconds,
+                          timeout=budget.remaining(15) if budget else 15)
     with TemporaryDirectory(prefix="audio-", dir=video_path.parent) as temp:
         audio = Path(temp) / "audio.mp3"
         on_stage(Stage.EXTRACTING)
-        extract_audio(video_path, audio, settings.max_duration_seconds)
-        client = ai if ai is not None else OpenAIClient(settings)
+        extract_audio(video_path, audio, settings.max_duration_seconds,
+                      timeout=budget.remaining(80) if budget else 90)
+        client = ai if ai is not None else OpenAIClient(settings, budget=budget)
         on_stage(Stage.TRANSCRIBING)
         transcript, transcription_usage = client.transcribe(audio)
         transcript = transcript.strip()

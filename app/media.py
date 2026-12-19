@@ -43,12 +43,12 @@ def detect_container(path: Path) -> str:
     raise MeetingError("unsupported_format", "Формат файла не поддерживается. Нужна видеозапись MP4 или WebM")
 
 
-def validate_media(path: Path, max_bytes: int, max_duration: float) -> MediaInfo:
+def validate_media(path: Path, max_bytes: int, max_duration: float, timeout=15) -> MediaInfo:
     if path.stat().st_size > max_bytes:
-        raise MeetingError("file_too_large", "Файл больше 500 МБ. Загрузите запись меньшего размера", 413)
+        raise MeetingError("file_too_large", f"Файл больше {max_bytes // 1024**2} МБ. Загрузите запись меньшего размера", 413)
     container = detect_container(path)
     # ffmpeg is bundled by imageio-ffmpeg; no separate ffprobe is required.
-    probe = run_ffmpeg(["-protocol_whitelist", "file,pipe", "-i", str(path)], timeout=15)
+    probe = run_ffmpeg(["-protocol_whitelist", "file,pipe", "-i", str(path)], timeout=timeout)
     text = probe.stderr.decode("utf-8", errors="replace")
     match = re.search(r"Duration: (\d+):(\d+):(\d+(?:\.\d+)?)", text)
     if not match:
@@ -65,18 +65,18 @@ def validate_media(path: Path, max_bytes: int, max_duration: float) -> MediaInfo
     return MediaInfo(duration=duration, container=container)
 
 
-def extract_audio(path: Path, target: Path, max_duration: float) -> None:
+def extract_audio(path: Path, target: Path, max_duration: float, timeout=90) -> None:
     process = run_ffmpeg([
         "-y", "-xerror", "-protocol_whitelist", "file,pipe", "-i", str(path),
         "-map", "0:a:0", "-vn", "-sn", "-dn", "-t", str(max_duration + 1),
         "-ac", "1", "-ar", "16000", "-c:a", "libmp3lame", "-b:a", "64k", str(target),
-    ])
+    ], timeout=timeout / 2)
     if process.returncode != 0 or not target.exists() or target.stat().st_size < 100:
         raise MeetingError("audio_extraction", "Не удалось извлечь звук. Запись может быть повреждена")
     # Also validate decoded duration: container metadata can understate actual media length.
     progress = run_ffmpeg([
         "-v", "error", "-xerror", "-i", str(target), "-progress", "pipe:1", "-f", "null", "-",
-    ])
+    ], timeout=timeout / 2)
     times = re.findall(rb"out_time_us=(\d+)", progress.stdout)
     if progress.returncode or not times:
         raise MeetingError("audio_extraction", "Не удалось прочитать подготовленное аудио")

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm ci && npm run build && uv run --no-dev python -m scripts.migrate",
+  "functions": {
+    "app/main.py": {
+      "maxDuration": 300,
+      "excludeFiles": "{.venv/**,.cache/**,.hallmark/**,.git/**,data/**,test_data/**,reports/**,tests/**,tests-js/**,node_modules/**,web/**,scripts/generate_fixtures.py}"
+    },
+    "api/blob-token.mjs": { "maxDuration": 15 }
+  },
+  "rewrites": [
+    { "source": "/api/blob-token", "destination": "/api/blob-token.mjs" }
+  ],
+  "crons": [{ "path": "/api/cleanup", "schedule": "0 4 * * *" }]
+}
