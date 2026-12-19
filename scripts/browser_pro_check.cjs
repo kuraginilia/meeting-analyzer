@@ -29,24 +29,8 @@ const puppeteer = require('../.cache/browser/node_modules/puppeteer-core');
     await page.screenshot({path: 'reports/pro-mobile.png', fullPage: true});
     checks.push('Cloud controls fit 375px viewport');
 
-    // Test hosted login UI with stub responses; server cookie/auth are tested separately.
-    await page.setRequestInterception(true);
-    page.on('request', request => {
-      const url = new URL(request.url());
-      if (url.pathname === '/api/config') return request.respond({contentType: 'application/json', body: JSON.stringify({hosted: true, authenticated: false, api_ready: true, max_upload_bytes: 400 * 1024**2})});
-      if (url.pathname === '/api/login') return request.respond({contentType: 'application/json', body: '{"authenticated":true}'});
-      if (url.pathname === '/api/jobs') return request.respond({contentType: 'application/json', body: '[]'});
-      request.continue();
-    });
-    await page.reload({waitUntil: 'networkidle0'});
-    await page.waitForSelector('#login-panel', {visible: true});
-    assert(await page.$eval('#workspace', el => el.hidden));
-    await page.type('#access-code', 'example-test-access-code');
-    await page.click('#login-form button');
-    await page.waitForFunction(() => !document.getElementById('workspace').hidden);
-    assert.equal(await page.$eval('#access-code', el => el.value), '');
-    assert((await page.$eval('#file-limits', el => el.textContent)).includes('400 МБ'));
-    checks.push('Hosted login hides history, clears code, shows hosted size cap');
+    assert.equal(await page.$('#login-panel'), null);
+    checks.push('Application opens without login');
     assert.deepEqual(errors, []);
     fs.writeFileSync('reports/browser-pro-check.json', JSON.stringify({checks, errors}, null, 2));
     console.log(JSON.stringify({passed: checks.length, checks}, null, 2));

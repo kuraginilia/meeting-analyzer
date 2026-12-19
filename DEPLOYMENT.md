@@ -36,7 +36,7 @@ JSON автоматически в облачную базу не перенос
    очистка одной среды не должна затрагивать файлы другой.
 
 Файл идёт из браузера прямо в Blob. Небольшая Node.js-функция выдаёт ограниченный
-токен только после проверки Python-сессии и конкретной задачи. Python подтверждает
+токен только после проверки конкретной незавершённой задачи. Python подтверждает
 наличие объекта самостоятельно. Callback Blob никогда не запускает AI.
 
 ## 4. Добавить переменные
@@ -46,29 +46,26 @@ JSON автоматически в облачную базу не перенос
 | Переменная | Значение |
 |---|---|
 | `OPENAI_API_KEY` | Ваш серверный ключ OpenAI |
-| `APP_ACCESS_CODE` | Непустой код доступа; рекомендуется случайный код 24+ символа |
 | `DAILY_ANALYSIS_LIMIT` | `10` (можно от 1 до 100) |
 | `CRON_SECRET` | Другой случайный секрет, минимум 24 символа |
 | `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | Установлены интеграцией Neon |
 | `BLOB_READ_WRITE_TOKEN` | Установлен интеграцией Blob |
 
 `VERCEL` и адреса деплоя Vercel выставляет автоматически. Не добавляйте `VERCEL=1`
-в локальный `.env`: локально вход не требуется и используется JSON.
-Код доступа отправляется только на сервер, выдаётся HttpOnly/Secure/SameSite cookie
-на 12 часов. Смена кода немедленно делает старые cookie недействительными.
-Пользователи с общим кодом видят одну общую историю встреч.
+в локальный `.env`: локально используется JSON. Приложение открыто без входа;
+история общая. `APP_ACCESS_CODE`, если осталась в Vercel, не читается.
 
 Если Preview закрыт Deployment Protection, серверный запрос Node → Python также
 должен пройти защиту. В Settings → Deployment Protection → Protection Bypass for
 Automation создайте секрет для Preview; используйте `VERCEL_AUTOMATION_BYPASS_SECRET`.
 В браузер этот секрет не передаётся. Для проверяющего выдайте штатный доступ к
-Preview либо проверяйте после публикации Production с нашим APP_ACCESS_CODE.
+Preview либо используйте существующий automation bypass для тестов. Production открывается без кода.
 
 ## 5. Preview и приёмка
 
 1. Запустите новый Preview для последнего коммита `feature/cloud-import`.
 2. В Build Logs проверьте сборку браузерного Blob-модуля и миграцию Postgres.
-3. Откройте `/api/health`, затем сайт и введите код доступа.
+3. Откройте `/api/health`, затем сайт: форма входа отсутствует.
 4. Проверьте маленькую ручную загрузку и файл больше 4,5 МБ; должны работать
    Node-маршрут `/api/blob-token`, приватный Blob и Python `/run`.
 5. Импортируйте предоставленную контрольную Dropbox-ссылку. Секреты и временные
@@ -94,7 +91,7 @@ PR из `feature/cloud-import` в `main`, без force push. В Settings → Bra
 Rulesets защитите main: Require pull request, Require status checks to pass,
 запрет force push. Выберите CI-проверки Python, Postgres и Blob после первого запуска.
 Сначала зелёный CI и проверенный Preview, затем разрешённый merge и Production smoke.
-До завершения Preview-приёмки PR остаётся Draft, main продолжает содержать сданный Lite.
+После успешной приёмки Preview переводите PR в Ready и сливайте обычным merge-коммитом; ветку сохраняйте.
 
 Документация: [Dropbox shared links](https://help.dropbox.com/share/force-download),
 [Vercel limits](https://vercel.com/docs/functions/limitations),

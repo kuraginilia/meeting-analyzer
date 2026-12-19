@@ -33,7 +33,7 @@ class AIClient(Protocol):
 
 def api_error(exc: Exception) -> MeetingError:
     if isinstance(exc, openai.AuthenticationError):
-        return MeetingError("api_auth", "Ключ OpenAI не принят. Проверьте OPENAI_API_KEY в .env", 503)
+        return MeetingError("api_auth", "Сервис анализа не настроен. Обратитесь к владельцу приложения", 503)
     if isinstance(exc, openai.RateLimitError):
         quota = getattr(exc, "code", None) == "insufficient_quota"
         return MeetingError("api_quota" if quota else "api_rate_limit",

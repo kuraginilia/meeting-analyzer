@@ -67,7 +67,7 @@ def test_preview_instance_does_not_invalidate_active_job(repo):
 
 
 def test_rate_counter_shared_between_connections(repo):
-    repo.consume_rate("login", 600, 1)
+    repo.consume_rate("create", 600, 1)
     with pytest.raises(MeetingError) as error:
-        PostgresRepository(repo.url).consume_rate("login", 600, 1)
+        PostgresRepository(repo.url).consume_rate("create", 600, 1)
     assert error.value.code == "rate_limit"

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { makeHandler } from '../api/blob-token.mjs';
 
 const request = (body = {}) => new Request('https://preview.example/api/blob-token', {
-  method: 'POST', headers: { Origin: 'https://preview.example', Cookie: 'meeting_session=signed' }, body: JSON.stringify(body),
+  method: 'POST', headers: { Origin: 'https://preview.example', Cookie: '_vercel_jwt=platform-session' }, body: JSON.stringify(body),
 });
 
 test('authorized token is limited to exact job path and size; never starts AI', async () => {
@@ -12,7 +12,7 @@ test('authorized token is limited to exact job path and size; never starts AI', 
     env: { VERCEL: '1', VERCEL_URL: 'preview.example' },
     requestFetch: async (url, options) => {
       assert.equal(url.href, 'https://preview.example/api/blob/authorize');
-      assert.equal(options.headers.Cookie, 'meeting_session=signed');
+      assert.equal(options.headers.Cookie, '_vercel_jwt=platform-session');
       assert.deepEqual(JSON.parse(options.body), { job_id: 'job', pathname: 'meetings/path.bin' });
       called++;
       return Response.json({ pathname: 'meetings/path.bin', maximumSizeInBytes: 400 * 1024**2 });
